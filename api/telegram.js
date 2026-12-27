@@ -1,37 +1,50 @@
-export const config = { runtime: 'edge' };
-
-export default async function handler(req) {
+export default async function handler(req, res) {
   if (req.method !== 'POST') {
-    return new Response('Method not allowed', { status: 405 });
+    res.setHeader('Allow', 'POST');
+    return res.status(405).json({ ok: false, error: 'Method not allowed' });
   }
+
   const BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
   const CHAT_ID = process.env.TELEGRAM_CHAT_ID;
+
   if (!BOT_TOKEN || !CHAT_ID) {
-    return new Response(
-      JSON.stringify({ ok: false, error: 'Server not configured' }),
-      { status: 500, headers: { 'Content-Type': 'application/json' } }
-    );
+    return res.status(500).json({ ok: false, error: 'Server not configured' });
   }
-  let payload;
-  try { payload = await req.json(); }
-  catch { return new Response('Bad JSON', { status: 400 }); }
-  const text = (payload && payload.text) ? String(payload.text) : '';
+
+  let payload = req.body;
+  if (typeof payload === 'string') {
+    try {
+      payload = JSON.parse(payload);
+    } catch {
+      return res.status(400).json({ ok: false, error: 'Bad JSON' });
+    }
+  }
+
+  const text = payload && payload.text ? String(payload.text) : '';
   if (!text || text.length > 4096) {
-    return new Response('Invalid text', { status: 400 });
+    return res.status(400).json({ ok: false, error: 'Invalid text' });
   }
-  const tgUrl = `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`;
-  const tgRes = await fetch(tgUrl, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      chat_id: CHAT_ID,
-      text,
-      parse_mode: payload.parse_mode || 'Markdown'
-    })
-  });
-  const data = await tgRes.json();
-  return new Response(JSON.stringify(data), {
-    status: tgRes.ok ? 200 : 502,
-    headers: { 'Content-Type': 'application/json' }
-  });
+
+  try {
+    const tgUrl = `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`;
+    const tgRes = await fetch(tgUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        chat_id: CHAT_ID,
+        text,
+        parse_mode: payload.parse_mode || 'Markdown'
+      })
+    });
+
+    const data = await tgRes.json();
+
+    if (!tgRes.ok) {
+      return res.status(502).json(data);
+    }
+
+    return res.status(200).json(data);
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err.message || 'Fetch failed' });
+  }
 }
