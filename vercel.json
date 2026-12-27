@@ -4,9 +4,5 @@
     { "source": "/bot/:botId", "destination": "/index.html" },
     { "source": "/bot/:botId/:path*", "destination": "/:path*" },
     { "source": "/", "destination": "/index.html" }
-  ],
-  "functions": {
-    "api/telegram.js": { "runtime": "edge" },
-    "api/config.js": { "runtime": "edge" }
-  }
+  ]
 }
