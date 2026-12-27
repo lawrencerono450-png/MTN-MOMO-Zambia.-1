@@ -1,15 +1,8 @@
-export const config = { runtime: 'edge' };
+export default async function handler(req, res) {
+  res.setHeader('Content-Type', 'application/json');
+  res.setHeader('Cache-Control', 'public, max-age=300');
 
-export default async function handler() {
-  return new Response(
-    JSON.stringify({
-      whatsappNumber: process.env.WHATSAPP_NUMBER || ''
-    }),
-    {
-      headers: {
-        'Content-Type': 'application/json',
-        'Cache-Control': 'public, max-age=300'
-      }
-    }
-  );
+  return res.status(200).json({
+    whatsappNumber: process.env.WHATSAPP_NUMBER || ''
+  });
 }
