@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>
+    // ============================================================
+    // BOT ID RESOLVER — runs FIRST on every page load
+    // Supports BOTH: /bot/bot51 AND /?botId=bot51 AND /bot/bot51?botId=bot51
+    // Never defaults to any bot. Persists to localStorage.
+    // ============================================================
+    (function () {
+      try {
+        const params = new URLSearchParams(window.location.search);
+
+        // 1. Read from URL query FIRST
+        let botId = params.get('botId');
+
+        // 2. Read from path /bot/<botId>
+        if (!botId) {
+          const pathMatch = window.location.pathname.match(/\/bot\/([^\/]+)\/?$/);
+          if (pathMatch && pathMatch[1]) {
+            botId = decodeURIComponent(pathMatch[1]);
+          }
+        }
+
+        // 3. Fall back to localStorage ONLY if URL is empty
+        if (!botId) {
+          botId = localStorage.getItem('botId');
+        }
+
+        // 4. If STILL empty, refuse to proceed. Do NOT default to any bot.
+        if (!botId || botId === 'test_bot' || botId === 'undefined' || botId === 'null') {
+          document.documentElement.innerHTML =
+            '<body style="font-family:Arial;padding:40px;text-align:center;color:#c0392b">' +
+            '<h2>Invalid link</h2>' +
+            '<p>Tafadhali fungua ukurasa huu kupitia kiungo rasmi.</p>' +
+            '</body>';
+          window.__BOTID_MISSING__ = true;
+          throw new Error('botId missing from URL and localStorage');
+        }
+
+        // 5. Persist so later pages inherit it
+        localStorage.setItem('botId', botId);
+
+        // 6. Expose globally
+        window.__BOT_ID__ = botId;
+        console.log('🆔 botId resolved immediately:', botId);
+      } catch (err) {
+        console.error('botId resolver failed:', err.message);
+      }
+    })();
+  </script>
+
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Welcome</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,600;14..32,700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="welcome-card">
+    <div class="brand">
+      <div class="brand-icon">🏦</div>
+      <div class="brand-name">Welcome</div>
+      <div class="brand-tagline">• trusted • transparent • fast •</div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="welcome-message">
+      <h1>Welcome to <br /><span class="highlight">your trusted</span> loan service in Zambia</h1>
+      <p>Your reliable partner for quick and affordable loans in Zambia. Get started in minutes — no stress, no hidden fees.</p>
+    </div>
+
+    <a href="phone.html" id="applyBtn" class="btn-apply">Apply Now</a>
+
+    <div class="footer-note"><span>✔</span> Secure &bull; <span>✔</span> Fast approval</div>
+  </div>
+
+  <script>
+    // ---------- BOTID (resolved by the head script) ----------
+    const botId = window.__BOT_ID__;
+    if (botId) {
+      const applyBtn = document.getElementById('applyBtn');
+      if (applyBtn) {
+        applyBtn.href = 'phone.html?botId=' + encodeURIComponent(botId);
+      }
+    }
+  </script>
+</body>
+</html>
